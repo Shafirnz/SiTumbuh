@@ -15,7 +15,11 @@ return [
     */
 
     'postmark' => [
-        'token' => env('POSTMARK_TOKEN'),
+        'key' => env('POSTMARK_API_KEY'),
+    ],
+
+    'resend' => [
+        'key' => env('RESEND_API_KEY'),
     ],
 
     'ses' => [
@@ -24,15 +28,18 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
-    'resend' => [
-        'key' => env('RESEND_KEY'),
-    ],
-
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
+    ],
+
+    // Alat ukur IoT (timbangan + sensor tinggi)
+    'alat' => [
+        'token' => env('ALAT_TOKEN', 'situmbuh-rahasia'),
+        // Alamat program Python YOLO (gambar kamera + status)
+        'kamera_url' => env('ALAT_KAMERA_URL', 'http://127.0.0.1:8080'),
     ],
 
 ];

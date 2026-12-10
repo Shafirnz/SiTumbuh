@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Anak;
 use App\Models\Kunjungan;
+use App\Models\PengukuranAlat;
 use App\Services\PenilaianGizi;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -22,6 +23,12 @@ class KunjunganController extends Controller
     // ---------------- LANGKAH 1 ----------------
     public function langkah1(Request $request)
     {
+        // Dibuka dari menu = mulai kunjungan baru, isian lama dihapus.
+        // Isian lama hanya dipertahankan jika kembali dari langkah 2 (?lanjut=1).
+        if (! $request->boolean('lanjut')) {
+            session()->forget(self::SESI);
+        }
+
         $daftarAnak = Anak::with('posyandu')->orderBy('nama')->get();
 
         // Data untuk panel "Ringkasan data" (diisi otomatis lewat JavaScript)
@@ -51,13 +58,20 @@ class KunjunganController extends Controller
         $data = $request->validate([
             'anak_id' => ['required', 'exists:anak,id'],
             'ada_masalah' => ['required', 'in:ya,tidak'],
-            'keluhan' => ['required', 'string', 'max:1000'],
+            'tanggal_kunjungan' => ['required', 'date', 'before_or_equal:today'],
+            'keluhan' => ['nullable', 'string', 'max:1000'],
         ], [], [
-            'anak_id' => 'nama anak',
+            'anak_id' => 'nama anak', 'tanggal_kunjungan' => 'tanggal kunjungan',
             'ada_masalah' => 'masalah pertumbuhan', 'keluhan' => 'keluhan',
         ]);
 
-        $data['tanggal_kunjungan'] = now()->toDateString(); // kunjungan dicatat hari ini
+        // Tanggal kunjungan tidak boleh sebelum anak lahir
+        $anak = Anak::find($data['anak_id']);
+        if (Carbon::parse($data['tanggal_kunjungan'])->lt($anak->tanggal_lahir)) {
+            return back()->withInput()->withErrors([
+                'tanggal_kunjungan' => 'Tanggal kunjungan tidak boleh sebelum tanggal lahir anak.',
+            ]);
+        }
 
         // Gabungkan dengan draf lama (jika pengguna kembali dari langkah 2)
         session([self::SESI => array_merge(session(self::SESI, []), $data)]);
@@ -75,6 +89,8 @@ class KunjunganController extends Controller
         return view('kunjungan.langkah2', [
             'draf' => $draf,
             'anak' => Anak::find($draf['anak_id']),
+            // Hanya data alat yang masuk SETELAH halaman ini dibuka yang dipakai
+            'idAwal' => PengukuranAlat::max('id') ?? 0,
         ]);
     }
 
@@ -92,13 +108,26 @@ class KunjunganController extends Controller
         $data = $request->validate([
             'berat_badan' => ['required', 'numeric', 'between:1,40'],
             'tinggi_badan' => ['required', 'numeric', 'between:40,130'],
+            'cara_ukur' => ['nullable', 'in:berdiri'],   // "berdiri" = hasil kamera YOLO
         ], [], ['berat_badan' => 'berat badan', 'tinggi_badan' => 'tinggi badan']);
 
         $anak = Anak::find($draf['anak_id']);
         $usia = $anak->usiaBulan(Carbon::parse($draf['tanggal_kunjungan']));
+
+        // Permenkes No. 2 Tahun 2020: anak di bawah 24 bulan seharusnya diukur
+        // telentang (panjang badan). Kamera YOLO mengukur anak BERDIRI, jadi
+        // hasilnya ditambah 0,7 cm agar setara panjang badan.
+        $tinggiUkur = round((float) $data['tinggi_badan'], 1);
+        $dikoreksi = ($data['cara_ukur'] ?? null) === 'berdiri' && $usia < 24;
+        $data['tinggi_badan'] = $dikoreksi ? $tinggiUkur + 0.7 : $tinggiUkur;
+
         $hasil = $penilai->nilai($anak->jenis_kelamin, $usia, (float) $data['berat_badan'], (float) $data['tinggi_badan']);
 
-        session([self::SESI => array_merge($draf, $data, ['usia_bulan' => $usia], $hasil)]);
+        session([self::SESI => array_merge($draf, $data, $hasil, [
+            'usia_bulan' => $usia,
+            'tinggi_ukur' => $tinggiUkur,      // angka yang terbaca alat (untuk diisi ulang jika kembali)
+            'dikoreksi_berdiri' => $dikoreksi,
+        ])]);
 
         return redirect()->route('kunjungan.hasil');
     }
@@ -113,6 +142,7 @@ class KunjunganController extends Controller
         return view('kunjungan.langkah3', [
             'k' => new Kunjungan(array_merge($draf, ['tanggal_kunjungan' => $draf['tanggal_kunjungan'].' '.now()->format('H:i')])),
             'anak' => Anak::find($draf['anak_id']),
+            'tinggiUkur' => ! empty($draf['dikoreksi_berdiri']) ? $draf['tinggi_ukur'] : null,
         ]);
     }
 

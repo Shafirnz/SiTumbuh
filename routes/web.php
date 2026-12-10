@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AlatController;
 use App\Http\Controllers\AnakController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\KunjunganController;
@@ -15,6 +16,9 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::redirect('/', '/anak');
+
+// ---------- Alat ukur IoT mengirim data ke sini (tanpa login, memakai ALAT_TOKEN) ----------
+Route::post('/api/alat/pengukuran', [AlatController::class, 'terima']);
 
 // ---------- Hanya untuk tamu (belum masuk) ----------
 Route::middleware('guest')->group(function () {
@@ -46,6 +50,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/kunjungan/baru/pengukuran', [KunjunganController::class, 'simpanLangkah2']);
     Route::get('/kunjungan/baru/hasil', [KunjunganController::class, 'langkah3'])->name('kunjungan.hasil');
     Route::post('/kunjungan/baru/hasil', [KunjunganController::class, 'simpan']);
+
+    // Alat IoT: diambil halaman Pengukuran + halaman uji coba
+    Route::get('/alat/terbaru', [AlatController::class, 'terbaru'])->name('alat.terbaru');
+    Route::get('/alat/simulasi', [AlatController::class, 'simulasi'])->name('alat.simulasi');
+    Route::post('/alat/simulasi', [AlatController::class, 'kirimSimulasi']);
 
     // Riwayat
     Route::get('/riwayat', [RiwayatController::class, 'index'])->name('riwayat.index');

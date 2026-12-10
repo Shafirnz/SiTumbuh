@@ -10,9 +10,11 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
-    ->withMiddleware(function (Middleware $middleware) {
-        //
+    ->withMiddleware(function (Middleware $middleware): void {
+        // Alat IoT mengirim data tanpa token CSRF (bukan dari browser),
+        // jadi alamat ini dikecualikan. Keamanannya memakai ALAT_TOKEN.
+        $middleware->validateCsrfTokens(except: ['api/alat/*']);
     })
-    ->withExceptions(function (Exceptions $exceptions) {
+    ->withExceptions(function (Exceptions $exceptions): void {
         //
     })->create();
