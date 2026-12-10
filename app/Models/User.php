@@ -3,13 +3,14 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
 {
-    /** @use HasFactory<\Database\Factories\UserFactory> */
+    /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
     /**
@@ -21,6 +22,8 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'jabatan',
+        'instansi',
     ];
 
     /**
@@ -32,6 +35,14 @@ class User extends Authenticatable
         'password',
         'remember_token',
     ];
+
+    /** Inisial nama untuk avatar bulat, contoh: "Petugas Kesehatan" -> "PK". */
+    public function getInisialAttribute(): string
+    {
+        $kata = preg_split('/\\s+/', trim($this->jabatan ?: $this->name));
+
+        return strtoupper(collect($kata)->take(2)->map(fn ($k) => mb_substr($k, 0, 1))->implode(''));
+    }
 
     /**
      * Get the attributes that should be cast.

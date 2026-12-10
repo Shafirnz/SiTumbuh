@@ -17,6 +17,8 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            $table->string('jabatan')->default('Petugas kesehatan');      // tampil di pojok kanan atas
+            $table->string('instansi')->default('Puskesmas / Posyandu');  // tampil di bawah jabatan
             $table->rememberToken();
             $table->timestamps();
         });

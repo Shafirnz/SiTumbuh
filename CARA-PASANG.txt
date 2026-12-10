@@ -1,0 +1,16 @@
+CARA MEMASANG FILE INI KE PROYEK ANDA
+=====================================
+
+1. Ekstrak zip ini. Akan muncul folder "situmbuh".
+2. Buka folder "situmbuh" hasil ekstrak, pilih SEMUA isinya (Ctrl+A), lalu Copy (Ctrl+C).
+3. Buka folder proyek Anda: C:\proyek\situmbuh
+4. Paste (Ctrl+V). Jika Windows bertanya, pilih "Replace the files in the destination" (Ganti file).
+5. Buka file .env di proyek Anda, ubah baris:
+       APP_LOCALE=en      menjadi      APP_LOCALE=id
+   lalu simpan.
+6. Di terminal VS Code (folder C:\proyek\situmbuh), jalankan:
+       php artisan migrate:fresh --seed
+       php artisan serve
+7. Buka http://127.0.0.1:8000
+   Email     : petugas@situmbuh.id
+   Kata sandi: password123
