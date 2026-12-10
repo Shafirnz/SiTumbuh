@@ -29,8 +29,6 @@ class DatabaseSeeder extends Seeder
 
         // 2. Posyandu
         $pasirKaliki = Posyandu::create(['nama' => 'Pasir Kaliki', 'puskesmas' => 'Puskesmas Pasir Kaliki', 'alamat' => 'Kel. Pasir Kaliki, Cicendo, Bandung']);
-        Posyandu::create(['nama' => 'Melati', 'puskesmas' => 'Puskesmas Pasir Kaliki', 'alamat' => 'Kel. Arjuna, Cicendo, Bandung']);
-        Posyandu::create(['nama' => 'Mawar', 'puskesmas' => 'Puskesmas Sukajadi', 'alamat' => 'Kel. Sukawarna, Sukajadi, Bandung']);
 
         // 3. Data anak
         $ezra = Anak::create(['nik' => '3276000000000001', 'nama' => 'Ezra', 'tanggal_lahir' => '2023-06-13', 'jenis_kelamin' => 'L',
